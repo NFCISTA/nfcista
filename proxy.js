@@ -145,36 +145,9 @@ export async function proxy(request) {
     return NextResponse.next();
   }
 
-  // 4. Customer /forgot-password rate-limiting (5 requests per 15 minutes per IP)
+  // 4. Allow /forgot-password GET/prefetch through without rate limiting;
+  // actual reset requests are rate-limited on POST /api/auth/forgot-password.
   if (pathname === "/forgot-password") {
-    try {
-      const ip = getClientIp(request);
-      const forgotResult = await checkRateLimit(`${ip}:forgotpwd`, {
-        limit: 5,
-        windowMs: 15 * 60 * 1000,
-      });
-
-      if (!forgotResult.success) {
-        return new Response(
-          JSON.stringify({
-            error: "Too Many Requests",
-            message: "Too many password reset requests. Please wait a few minutes before trying again.",
-          }),
-          {
-            status: 429,
-            headers: {
-              "Content-Type": "application/json",
-              "Retry-After": String(forgotResult.reset || 900),
-              "X-RateLimit-Limit": "5",
-              "X-RateLimit-Remaining": "0",
-              "X-RateLimit-Reset": String(forgotResult.reset || 900),
-            },
-          }
-        );
-      }
-    } catch {
-      // Fail-open
-    }
     return NextResponse.next();
   }
 
