@@ -314,8 +314,9 @@ assert(
 
 const dashboardLayout = fs.readFileSync("app/dashboard/layout.js", "utf-8");
 assert(
-  dashboardLayout.includes("cust.digital_card_enabled === false && reviewAssistantEntitled"),
-  "Dashboard layout must redirect Review Assistant-only customers to /portal"
+  !dashboardLayout.includes('router.replace("/portal")') &&
+  !dashboardLayout.includes("cust.digital_card_enabled === false && reviewAssistantEntitled"),
+  "Dashboard layout must NOT redirect customers to /portal based on digital_card_enabled or Review Assistant entitlement"
 );
 
 // Direct URL Guard Simulation for /portal and /dashboard across all 4 product combinations
@@ -327,11 +328,8 @@ function simulatePortalGuard(customer, hasReviewAssistant) {
   return { allowed: true, redirect: null };
 }
 
-function simulateDashboardGuard(customer, hasReviewAssistant) {
-  // From app/dashboard/layout.js:
-  if (customer.digital_card_enabled === false && hasReviewAssistant) {
-    return { allowed: false, redirect: "/portal" };
-  }
+function simulateDashboardGuard() {
+  // From app/dashboard/layout.js: authenticated customers are never redirected to /portal
   return { allowed: true, redirect: null };
 }
 
@@ -343,9 +341,9 @@ console.log("  ✅ PASS Direct URL 1: DBC only -> /dashboard allowed, /portal re
 
 // Scenario 2: Review Assistant Only
 const raCust = { digital_card_enabled: false };
-assert.deepStrictEqual(simulateDashboardGuard(raCust, true), { allowed: false, redirect: "/portal" }, "RA only on /dashboard must redirect to /portal");
+assert.deepStrictEqual(simulateDashboardGuard(raCust, true), { allowed: true, redirect: null }, "Dashboard must not redirect customers to /portal");
 assert.deepStrictEqual(simulatePortalGuard(raCust, true), { allowed: true, redirect: null }, "RA only must be allowed on /portal");
-console.log("  ✅ PASS Direct URL 2: RA only -> /portal allowed, /dashboard redirects to /portal");
+console.log("  ✅ PASS Direct URL 2: RA only -> /portal allowed, /dashboard does not redirect to /portal");
 
 // Scenario 3: Both Products
 const bothCust = { digital_card_enabled: true };

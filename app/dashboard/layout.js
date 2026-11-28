@@ -79,12 +79,6 @@ export default function CustomerDashboardLayout({ children }) {
             hasActiveCard
           );
           setHasReviewAssistant(reviewAssistantEntitled);
-
-          // If customer is Review Assistant-only, redirect them directly to /portal
-          if (cust.digital_card_enabled === false && reviewAssistantEntitled) {
-            router.replace("/portal");
-            return;
-          }
         } else {
           setProfileError(profileData?.error || "Unable to load customer profile.");
         }
