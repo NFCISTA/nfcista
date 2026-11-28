@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { supabase, isSupabaseConfigured } from "@/lib/supabaseClient";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -20,30 +19,29 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    if (!isSupabaseConfigured) {
-      setErrorMessage("Authentication service is temporarily unavailable. Please try again later.");
-      return;
-    }
-
     setIsLoading(true);
 
     try {
-      const redirectTo =
-        typeof window !== "undefined"
-          ? `${window.location.origin}/reset-password`
-          : "https://nfcista.vercel.app/reset-password";
-
-      // Request password reset email from Supabase Auth
-      await supabase.auth.resetPasswordForEmail(trimmedEmail, {
-        redirectTo,
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmedEmail }),
       });
 
-      // Always transition to submitted state to prevent email enumeration
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setErrorMessage(
+          data?.message || data?.error || "Unable to send reset link. Please try again."
+        );
+        return;
+      }
+
+      // Generic confirmation state (anti-enumeration)
       setIsSubmitted(true);
     } catch (err) {
       console.error("[forgot-password] Reset request error:", err);
-      // Still show generic success state to avoid leaking user existence
-      setIsSubmitted(true);
+      setErrorMessage("Network error while requesting password reset. Please try again.");
     } finally {
       setIsLoading(false);
     }
