@@ -9,9 +9,15 @@ export const dynamic = "force-dynamic";
  * Strict origin allowlist matching our trusted endpoints.
  * Host / X-Forwarded-Host headers are intentionally never read.
  */
+const previewOrigin =
+  process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`
+    : null;
+
 const ALLOWED_ORIGINS = [
   NFCISTA_BASE_URL,          // https://nfcista.vercel.app
   "http://localhost:3000",   // local development
+  previewOrigin,             // exact current Vercel Preview origin
   process.env.NEXT_PUBLIC_SITE_URL,
   process.env.SITE_URL,
 ].filter(Boolean);
