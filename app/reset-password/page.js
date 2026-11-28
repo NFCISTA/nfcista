@@ -23,6 +23,39 @@ function ResetPasswordContent() {
 
   useEffect(() => {
     let isMounted = true;
+    let timeoutId = null;
+    let authSubscription = null;
+
+    function authorizeRecovery(accessToken) {
+      if (accessToken) {
+        recoveryCredentialRef.current.accessToken = accessToken;
+      }
+      recoveryGrantedRef.current = true;
+      if (isMounted) {
+        setIsRecoveryAuthorized(true);
+        setIsLinkInvalid(false);
+        setIsVerifying(false);
+      }
+    }
+
+    function failRecovery() {
+      if (isMounted && !recoveryGrantedRef.current) {
+        setIsLinkInvalid(true);
+        setIsVerifying(false);
+      }
+    }
+
+    function hasRecoveryAmr(accessToken) {
+      try {
+        const parts = String(accessToken || "").split(".");
+        if (parts.length !== 3) return false;
+        const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(atob(base64));
+        return Array.isArray(payload?.amr) && payload.amr.some((entry) => entry?.method === "recovery");
+      } catch {
+        return false;
+      }
+    }
 
     async function initRecoverySession() {
       if (!isSupabaseConfigured) {
@@ -35,27 +68,33 @@ function ResetPasswordContent() {
       }
 
       try {
+        // 0. Check URL hash and query for explicit Supabase auth errors
+        const rawHash =
+          typeof window !== "undefined" && window.location.hash
+            ? window.location.hash.replace(/^#/, "")
+            : "";
+        const hashParams = new URLSearchParams(rawHash);
+
+        if (
+          hashParams.get("error") ||
+          hashParams.get("error_code") ||
+          searchParams.get("error") ||
+          searchParams.get("error_code")
+        ) {
+          failRecovery();
+          return;
+        }
+
         // 1. Check for PKCE authorization code in query params (?code=...)
         const code = searchParams.get("code");
         if (code) {
           const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-          if (error) {
-            console.error("[reset-password] Exchange code error:", error.message);
-            if (isMounted) {
-              setIsLinkInvalid(true);
-              setIsVerifying(false);
-            }
+          if (error || !data?.session?.access_token) {
+            console.error("[reset-password] Exchange code error:", error?.message);
+            failRecovery();
             return;
           }
-          if (isMounted) {
-            if (data?.session?.access_token) {
-              recoveryCredentialRef.current.accessToken = data.session.access_token;
-            }
-            recoveryGrantedRef.current = true;
-            setIsRecoveryAuthorized(true);
-            setIsLinkInvalid(false);
-            setIsVerifying(false);
-          }
+          authorizeRecovery(data.session.access_token);
           return;
         }
 
@@ -68,62 +107,59 @@ function ResetPasswordContent() {
             token_hash: tokenHash,
             type: "recovery",
           });
-          if (error) {
-            console.error("[reset-password] Verify OTP error:", error.message);
-            if (isMounted) {
-              setIsLinkInvalid(true);
-              setIsVerifying(false);
-            }
+          if (error || !data?.session?.access_token) {
+            console.error("[reset-password] Verify OTP error:", error?.message);
+            failRecovery();
             return;
           }
-          if (isMounted) {
-            if (data?.session?.access_token) {
-              recoveryCredentialRef.current.accessToken = data.session.access_token;
-            }
-            recoveryGrantedRef.current = true;
-            setIsRecoveryAuthorized(true);
-            setIsLinkInvalid(false);
-            setIsVerifying(false);
-          }
+          authorizeRecovery(data.session.access_token);
           return;
         }
 
-        // 3. Listen for auth state change event — accept ONLY PASSWORD_RECOVERY.
-        // Captures recovery session token delivered via URL hash fragment or internal event.
+        // 3. Handle implicit recovery hash (#access_token=...&type=recovery) or
+        // an already-processed PASSWORD_RECOVERY session (race condition fix)
+        const hashType = hashParams.get("type");
+        const hashAccessToken = hashParams.get("access_token");
+
+        if (hashType === "recovery" && hashAccessToken) {
+          const { data: userData, error: userErr } = await supabase.auth.getUser(hashAccessToken);
+          if (userErr || !userData?.user) {
+            console.error("[reset-password] Recovery hash token validation failed:", userErr?.message);
+            failRecovery();
+            return;
+          }
+          authorizeRecovery(hashAccessToken);
+          return;
+        }
+
+        const { data: sessionData } = await supabase.auth.getSession();
+        const existingToken = sessionData?.session?.access_token;
+        if (existingToken && hasRecoveryAmr(existingToken)) {
+          authorizeRecovery(existingToken);
+          return;
+        }
+
+        // 4. Listen for auth state change event — accept ONLY PASSWORD_RECOVERY.
         const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
-          if (event === "PASSWORD_RECOVERY") {
-            if (session?.access_token) {
-              recoveryCredentialRef.current.accessToken = session.access_token;
-            }
-            recoveryGrantedRef.current = true;
-            if (isMounted) {
-              setIsRecoveryAuthorized(true);
-              setIsLinkInvalid(false);
-              setIsVerifying(false);
-            }
+          if (event === "PASSWORD_RECOVERY" && session?.access_token) {
+            authorizeRecovery(session.access_token);
           }
         });
+        authSubscription = authListener?.subscription || null;
 
-        // 4. Enforce explicit recovery grant via ref to prevent stale-closure timing issues.
-        // We do NOT check supabase.auth.getSession() here, ensuring normal active sessions
-        // cannot unlock the password reset form.
-        const timeout = setTimeout(() => {
-          if (isMounted && !recoveryGrantedRef.current) {
-            setIsLinkInvalid(true);
-            setIsVerifying(false);
-          }
+        // If unmount occurred while awaiting above, unsubscribe immediately
+        if (!isMounted) {
+          authSubscription?.unsubscribe();
+          return;
+        }
+
+        // 5. Timeout fallback if no valid recovery event arrives
+        timeoutId = setTimeout(() => {
+          failRecovery();
         }, 1200);
-
-        return () => {
-          clearTimeout(timeout);
-          authListener?.subscription?.unsubscribe();
-        };
       } catch (err) {
         console.error("[reset-password] Initialization exception:", err);
-        if (isMounted) {
-          setIsLinkInvalid(true);
-          setIsVerifying(false);
-        }
+        failRecovery();
       }
     }
 
@@ -131,6 +167,8 @@ function ResetPasswordContent() {
 
     return () => {
       isMounted = false;
+      if (timeoutId) clearTimeout(timeoutId);
+      authSubscription?.unsubscribe();
     };
   }, [searchParams]);
 
