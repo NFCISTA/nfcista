@@ -74,59 +74,8 @@ export default function CustomerLoginPage() {
         return;
       }
 
-      // Default destination for existing Digital Business Card customers
-      let destination = "/dashboard";
-
-      try {
-        const [profileRes, cardsRes] = await Promise.all([
-          fetch("/api/customer/profile", {
-            headers: { Authorization: `Bearer ${data.session.access_token}` },
-          }),
-          fetch("/api/customer/cards", {
-            headers: { Authorization: `Bearer ${data.session.access_token}` },
-          }),
-        ]);
-
-        const profileData = profileRes.ok ? await profileRes.json().catch(() => null) : null;
-        const cardsData = cardsRes.ok ? await cardsRes.json().catch(() => null) : null;
-        const customer = profileData?.customer;
-
-        // Review Assistant entitlement:
-        // Must be explicitly enabled on customer OR active assigned review cards (both is_active AND review_assistant_enabled)
-        const hasActiveReviewCard = Boolean(
-          cardsData?.review_cards?.some(
-            (card) => card.is_active === true && card.review_assistant_enabled === true
-          )
-        );
-
-        const hasReviewAssistant = Boolean(
-          customer?.review_assistant_enabled ||
-          customer?.analytics_enabled ||
-          hasActiveReviewCard
-        );
-
-        // Digital Business Card entitlement:
-        // Explicit boolean on customer record (defaults to true for existing customers)
-        const hasDigitalCard = Boolean(
-          customer?.digital_card_enabled !== false
-        );
-
-        // Routing Rules:
-        // 1. Review Assistant only -> /portal
-        // 2. Digital Business Card only -> /dashboard
-        // 3. Both products -> /dashboard (with full access to /portal)
-        // 4. Neither product -> /dashboard (safe onboarding)
-        if (hasReviewAssistant && !hasDigitalCard) {
-          destination = "/portal";
-        } else {
-          destination = "/dashboard";
-        }
-      } catch {
-        // Fall back safely to default /dashboard
-        destination = "/dashboard";
-      }
-
-      window.location.assign(destination);
+      // Digital Business Card product — always route to /dashboard
+      window.location.assign("/dashboard");
     } catch {
       setErrorMessage("An unexpected error occurred. Please try again.");
       setIsLoading(false);
