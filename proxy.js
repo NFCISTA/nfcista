@@ -112,8 +112,12 @@ export async function proxy(request) {
     }
   }
 
-  // 3. Customer /login rate-limiting
+  // 3. Customer /login rate-limiting (POST only; GET/HEAD/OPTIONS and prefetch/RSC requests bypass)
   if (pathname === "/login") {
+    if (request.method.toUpperCase() !== "POST") {
+      return NextResponse.next();
+    }
+
     try {
       const ip = getClientIp(request);
       const loginResult = await checkRateLimit(`${ip}:custlogin`, {
