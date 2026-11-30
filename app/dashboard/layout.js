@@ -23,7 +23,6 @@ export default function CustomerDashboardLayout({ children }) {
   const pathname = usePathname();
   const [user, setUser] = useState(null);
   const [customer, setCustomer] = useState(null);
-  const [hasReviewAssistant, setHasReviewAssistant] = useState(false);
   const [loading, setLoading] = useState(true);
   const [profileError, setProfileError] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -51,38 +50,18 @@ export default function CustomerDashboardLayout({ children }) {
         sessionSync.seed(session.access_token);
         setUser(session.user);
 
-        // Fetch customer profile and assigned review cards in parallel
-        const [profileRes, cardsRes] = await Promise.all([
-          fetch("/api/customer/profile", {
-            headers: {
-              Authorization: `Bearer ${session.access_token}`,
-            },
-          }),
-          fetch("/api/customer/cards", {
-            headers: {
-              Authorization: `Bearer ${session.access_token}`,
-            },
-          }).catch(() => null),
-        ]);
+        // Fetch customer profile
+        const profileRes = await fetch("/api/customer/profile", {
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        });
 
         const profileData = profileRes.ok ? await profileRes.json().catch(() => null) : null;
-        const cardsData = cardsRes?.ok ? await cardsRes.json().catch(() => null) : null;
         const cust = profileData?.customer;
 
         if (cust) {
           setCustomer(cust);
-
-          const hasActiveCard = Boolean(
-            cardsData?.review_cards?.some(
-              (card) => card.is_active === true && card.review_assistant_enabled === true
-            )
-          );
-          const reviewAssistantEntitled = Boolean(
-            cust.review_assistant_enabled ||
-            cust.analytics_enabled ||
-            hasActiveCard
-          );
-          setHasReviewAssistant(reviewAssistantEntitled);
         } else {
           setProfileError(profileData?.error || "Unable to load customer profile.");
         }
@@ -151,9 +130,6 @@ export default function CustomerDashboardLayout({ children }) {
     { href: "/dashboard/enquiries", label: "Enquiries", icon: "mail" },
     ...(customer?.analytics_enabled
       ? [{ href: "/dashboard/analytics", label: "Analytics", icon: "insights" }]
-      : []),
-    ...(hasReviewAssistant
-      ? [{ href: "/portal", label: "Client Portal", icon: "contactless" }]
       : []),
   ];
 
