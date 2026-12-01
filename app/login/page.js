@@ -47,23 +47,35 @@ export default function CustomerLoginPage() {
       }
 
       // Establish HttpOnly server session for proxy gating
-      if (data?.session?.access_token) {
-        try {
-          await fetch("/api/session", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              access_token: data.session.access_token,
-              expires_in: data.session.expires_in,
-            }),
-          });
-        } catch {
-          // Non-blocking fallback
-        }
+      if (!data?.session?.access_token) {
+        setErrorMessage("Authentication succeeded but no session token was received. Please try again.");
+        setIsLoading(false);
+        return;
       }
 
-      // Redirect to client portal
-      window.location.assign("/portal");
+      try {
+        const sessionRes = await fetch("/api/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            access_token: data.session.access_token,
+            expires_in: data.session.expires_in,
+          }),
+        });
+
+        if (!sessionRes.ok) {
+          setErrorMessage("Failed to establish secure session. Please try again.");
+          setIsLoading(false);
+          return;
+        }
+      } catch {
+        setErrorMessage("Network error while establishing session. Please try again.");
+        setIsLoading(false);
+        return;
+      }
+
+      // Digital Business Card product — always route to /dashboard
+      window.location.assign("/dashboard");
     } catch {
       setErrorMessage("An unexpected error occurred. Please try again.");
       setIsLoading(false);
