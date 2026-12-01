@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { authenticateCustomer } from "@/lib/customerAuth";
 import { revalidateCustomerProfile } from "@/lib/revalidateProfile";
+import { getOwnedGalleryImagePath } from "@/lib/storageOwnership";
 
 export const dynamic = "force-dynamic";
 
@@ -65,23 +66,26 @@ export async function DELETE(request) {
       return NextResponse.json({ error: "Failed to delete image. Please try again." }, { status: 500 });
     }
 
-    // 4. Clean up storage file if in bucket
+    // 4. Clean up storage file ONLY if ownership is verified
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
     if (serviceRoleKey && img.image_url) {
-      const marker = `/${BUCKET}/`;
-      const idx = img.image_url.indexOf(marker);
-      if (idx !== -1) {
-        const filePath = img.image_url.substring(idx + marker.length);
-        if (filePath) {
-          const serviceClient = createClient(
-            process.env.NEXT_PUBLIC_SUPABASE_URL,
-            serviceRoleKey,
-            { auth: { persistSession: false, autoRefreshToken: false } }
-          );
-          serviceClient.storage.from(BUCKET).remove([filePath]).catch((e) => {
-            console.warn("[customer/gallery/image] Storage cleanup notice:", e?.message);
-          });
+      const filePath = getOwnedGalleryImagePath(img.image_url, customer.id, itemId);
+      if (filePath) {
+        const serviceClient = createClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL,
+          serviceRoleKey,
+          { auth: { persistSession: false, autoRefreshToken: false } }
+        );
+        try {
+          const { error: storageErr } = await serviceClient.storage.from(BUCKET).remove([filePath]);
+          if (storageErr) {
+            console.warn("[customer/gallery/image] Storage cleanup notice:", storageErr.message);
+          }
+        } catch (e) {
+          console.warn("[customer/gallery/image] Storage cleanup notice:", e?.message);
         }
+      } else {
+        console.warn("[customer/gallery/image] Skipped storage deletion for unowned or non-bucket image_url.");
       }
     }
 
