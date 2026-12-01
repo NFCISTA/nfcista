@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { authenticateCustomer } from "@/lib/customerAuth";
 import { revalidateCustomerProfile } from "@/lib/revalidateProfile";
 import { getClientIp, checkRateLimit } from "@/lib/rateLimit";
+import { getOwnedPhotoPath } from "@/lib/storageOwnership";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -10,6 +11,18 @@ export const maxDuration = 30;
 const BUCKET = "profile-photos";
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+/** Best-effort storage removal that logs returned SDK errors and caught exceptions. */
+async function removePhotoStorageSafely(serviceClient, storagePath, warningLabel) {
+  try {
+    const { error } = await serviceClient.storage.from(BUCKET).remove([storagePath]);
+    if (error) {
+      console.warn(warningLabel, error.message);
+    }
+  } catch (e) {
+    console.warn(warningLabel, e?.message);
+  }
+}
 
 /**
  * POST /api/customer/photo
@@ -98,18 +111,13 @@ export async function POST(request) {
       { auth: { persistSession: false, autoRefreshToken: false } }
     );
 
-    // Delete previous photo if it was stored in our bucket (best-effort cleanup)
+    // Delete previous photo ONLY if ownership is verified in our bucket (best-effort cleanup)
     const prevPhotoUrl = customer.photo_url || "";
-    const bucketMarker = `/object/public/${BUCKET}/`;
-    if (prevPhotoUrl.includes(bucketMarker)) {
-      const prevPath = prevPhotoUrl.substring(
-        prevPhotoUrl.indexOf(bucketMarker) + bucketMarker.length
-      );
-      if (prevPath) {
-        await serviceClient.storage.from(BUCKET).remove([prevPath]).catch((e) => {
-          console.warn("[customer/photo] Failed to remove old photo:", e?.message);
-        });
-      }
+    const prevPath = getOwnedPhotoPath(prevPhotoUrl, user.id);
+    if (prevPath) {
+      await removePhotoStorageSafely(serviceClient, prevPath, "[customer/photo] Failed to remove old photo:");
+    } else if (prevPhotoUrl) {
+      console.warn("[customer/photo] Skipped storage deletion for unowned or non-bucket photo_url.");
     }
 
     // Upload new photo via service-role client
@@ -155,7 +163,7 @@ export async function POST(request) {
     if (updateErr) {
       console.error("[customer/photo] Failed to update photo_url:", updateErr.message);
       // Attempt to clean up the just-uploaded file
-      await serviceClient.storage.from(BUCKET).remove([storagePath]).catch(() => {});
+      await removePhotoStorageSafely(serviceClient, storagePath, "[customer/photo] Failed to roll back uploaded photo:");
       return NextResponse.json(
         { error: "Failed to update profile photo. Please try again." },
         { status: 500 }
@@ -210,23 +218,18 @@ export async function DELETE(request) {
       );
     }
 
-    // Best-effort: delete the stored file if it was in our bucket
+    // Best-effort: delete the stored file ONLY if ownership is verified in our bucket
     if (serviceRoleKey && prevPhotoUrl) {
-      const bucketMarker = `/object/public/${BUCKET}/`;
-      if (prevPhotoUrl.includes(bucketMarker)) {
-        const prevPath = prevPhotoUrl.substring(
-          prevPhotoUrl.indexOf(bucketMarker) + bucketMarker.length
+      const prevPath = getOwnedPhotoPath(prevPhotoUrl, user.id);
+      if (prevPath) {
+        const serviceClient = createClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL,
+          serviceRoleKey,
+          { auth: { persistSession: false, autoRefreshToken: false } }
         );
-        if (prevPath) {
-          const serviceClient = createClient(
-            process.env.NEXT_PUBLIC_SUPABASE_URL,
-            serviceRoleKey,
-            { auth: { persistSession: false, autoRefreshToken: false } }
-          );
-          await serviceClient.storage.from(BUCKET).remove([prevPath]).catch((e) => {
-            console.warn("[customer/photo] Failed to delete storage file:", e?.message);
-          });
-        }
+        await removePhotoStorageSafely(serviceClient, prevPath, "[customer/photo] Failed to delete storage file:");
+      } else {
+        console.warn("[customer/photo] Skipped storage deletion for unowned or non-bucket photo_url.");
       }
     }
 

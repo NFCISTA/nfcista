@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { authenticateCustomer } from "@/lib/customerAuth";
 import { revalidateCustomerProfile } from "@/lib/revalidateProfile";
 import { getClientIp, checkRateLimit } from "@/lib/rateLimit";
+import { getOwnedBannerPath } from "@/lib/storageOwnership";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -10,6 +11,18 @@ export const maxDuration = 30;
 const BUCKET = "profile-photos";
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+/** Best-effort storage removal that logs returned SDK errors and caught exceptions. */
+async function removeBannerStorageSafely(serviceClient, storagePath, warningLabel) {
+  try {
+    const { error } = await serviceClient.storage.from(BUCKET).remove([storagePath]);
+    if (error) {
+      console.warn(warningLabel, error.message);
+    }
+  } catch (e) {
+    console.warn(warningLabel, e?.message);
+  }
+}
 
 /**
  * POST /api/customer/banner
@@ -98,18 +111,13 @@ export async function POST(request) {
       { auth: { persistSession: false, autoRefreshToken: false } }
     );
 
-    // Delete previous custom banner if it was stored in our bucket
+    // Delete previous custom banner ONLY if ownership is verified in our bucket
     const prevBannerUrl = customer.banner_url || "";
-    const bucketMarker = `/object/public/${BUCKET}/`;
-    if (prevBannerUrl.includes(bucketMarker)) {
-      const prevPath = prevBannerUrl.substring(
-        prevBannerUrl.indexOf(bucketMarker) + bucketMarker.length
-      );
-      if (prevPath) {
-        await serviceClient.storage.from(BUCKET).remove([prevPath]).catch((e) => {
-          console.warn("[customer/banner] Failed to remove old banner:", e?.message);
-        });
-      }
+    const prevPath = getOwnedBannerPath(prevBannerUrl, user.id, customer.id);
+    if (prevPath) {
+      await removeBannerStorageSafely(serviceClient, prevPath, "[customer/banner] Failed to remove old banner:");
+    } else if (prevBannerUrl) {
+      console.warn("[customer/banner] Skipped storage deletion for unowned or non-bucket banner_url.");
     }
 
     // Upload new banner via service-role client
@@ -154,7 +162,7 @@ export async function POST(request) {
 
     if (updateErr) {
       console.error("[customer/banner] Failed to update banner_url:", updateErr.message);
-      await serviceClient.storage.from(BUCKET).remove([storagePath]).catch(() => {});
+      await removeBannerStorageSafely(serviceClient, storagePath, "[customer/banner] Failed to roll back uploaded banner:");
       return NextResponse.json(
         { error: "Failed to update profile banner. Please try again." },
         { status: 500 }
@@ -209,23 +217,18 @@ export async function DELETE(request) {
       );
     }
 
-    // Best-effort: delete the stored file if it was in our bucket
+    // Best-effort: delete the stored file ONLY if ownership is verified in our bucket
     if (serviceRoleKey && prevBannerUrl) {
-      const bucketMarker = `/object/public/${BUCKET}/`;
-      if (prevBannerUrl.includes(bucketMarker)) {
-        const prevPath = prevBannerUrl.substring(
-          prevBannerUrl.indexOf(bucketMarker) + bucketMarker.length
+      const prevPath = getOwnedBannerPath(prevBannerUrl, user.id, customer.id);
+      if (prevPath) {
+        const serviceClient = createClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL,
+          serviceRoleKey,
+          { auth: { persistSession: false, autoRefreshToken: false } }
         );
-        if (prevPath) {
-          const serviceClient = createClient(
-            process.env.NEXT_PUBLIC_SUPABASE_URL,
-            serviceRoleKey,
-            { auth: { persistSession: false, autoRefreshToken: false } }
-          );
-          await serviceClient.storage.from(BUCKET).remove([prevPath]).catch((e) => {
-            console.warn("[customer/banner] Failed to delete storage file:", e?.message);
-          });
-        }
+        await removeBannerStorageSafely(serviceClient, prevPath, "[customer/banner] Failed to delete storage file:");
+      } else {
+        console.warn("[customer/banner] Skipped storage deletion for unowned or non-bucket banner_url.");
       }
     }
 
