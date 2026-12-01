@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase, isSupabaseConfigured } from "@/lib/supabaseClient";
+import { createSessionSynchronizer } from "@/lib/customerSessionSync";
 
 export const CustomerContext = createContext({
   customer: null,
@@ -36,6 +37,8 @@ export default function CustomerDashboardLayout({ children }) {
       return;
     }
 
+    const sessionSync = createSessionSynchronizer();
+
     async function checkAuthAndProfile() {
       try {
         const { data: { session } } = await supabase.auth.getSession();
@@ -44,6 +47,7 @@ export default function CustomerDashboardLayout({ children }) {
           return;
         }
 
+        sessionSync.seed(session.access_token);
         setUser(session.user);
 
         // Fetch customer profile
@@ -73,15 +77,22 @@ export default function CustomerDashboardLayout({ children }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
+        sessionSync.reset();
         setUser(null);
         setCustomer(null);
         router.replace("/login");
-      } else if (session?.user) {
-        setUser(session.user);
+      } else {
+        if (event === "TOKEN_REFRESHED") {
+          sessionSync.syncIfRefreshed(event, session);
+        }
+        if (session?.user) {
+          setUser(session.user);
+        }
       }
     });
 
     return () => {
+      sessionSync.reset();
       subscription?.unsubscribe();
     };
   }, [router]);
