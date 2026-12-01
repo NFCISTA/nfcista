@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { supabase } from "@/lib/supabaseClient";
+import { useCustomer } from "../layout";
 import CustomerGalleryManager from "@/components/dashboard/CustomerGalleryManager";
 import CustomerSecuritySection from "@/components/dashboard/CustomerSecuritySection";
 
@@ -11,7 +12,8 @@ const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export default function CustomerProfileEditorPage() {
-  const [loading, setLoading] = useState(true);
+  const { customer, loading: contextLoading, error: contextError, setCustomer } = useCustomer();
+  const initializedRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
@@ -28,7 +30,6 @@ export default function CustomerProfileEditorPage() {
   const [bannerSuccess, setBannerSuccess] = useState("");
   const bannerInputRef = useRef(null);
 
-  const [customer, setCustomer] = useState(null);
   const [formData, setFormData] = useState({
     full_name: "",
     job_title: "",
@@ -55,56 +56,34 @@ export default function CustomerProfileEditorPage() {
   });
 
   useEffect(() => {
-    async function loadProfile() {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session?.access_token) return;
-
-        const res = await fetch("/api/customer/profile", {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          setErrorMsg(data.error || "Unable to load customer profile.");
-        } else if (data.customer) {
-          setCustomer(data.customer);
-          setFormData({
-            full_name: data.customer.full_name || "",
-            job_title: data.customer.job_title || "",
-            company_name: data.customer.company_name || "",
-            category: data.customer.category || "",
-            description: data.customer.description || "",
-            phone: data.customer.phone || "",
-            whatsapp: data.customer.whatsapp || "",
-            email: data.customer.email || "",
-            instagram: data.customer.instagram || "",
-            website: data.customer.website || "",
-            address: data.customer.address || "",
-            google_review_url: data.customer.google_review_url || "",
-            facebook_url: data.customer.facebook_url || data.customer.facebook || "",
-            linkedin_url: data.customer.linkedin_url || data.customer.linkedin || "",
-            twitter_url: data.customer.twitter_url || data.customer.x_url || "",
-            drive_url: data.customer.drive_url || data.customer.google_drive_url || "",
-            photo_url: data.customer.photo_url || "",
-            banner_url: data.customer.banner_url || "",
-            enquiry_enabled: Boolean(data.customer.enquiry_enabled),
-            enquiry_delivery_dashboard: data.customer.enquiry_delivery_dashboard !== undefined ? Boolean(data.customer.enquiry_delivery_dashboard) : true,
-            enquiry_delivery_email: Boolean(data.customer.enquiry_delivery_email),
-            enquiry_delivery_whatsapp: Boolean(data.customer.enquiry_delivery_whatsapp),
-          });
-        }
-      } catch {
-        setErrorMsg("Failed to connect to server.");
-      } finally {
-        setLoading(false);
-      }
+    if (customer && !initializedRef.current) {
+      initializedRef.current = true;
+      setFormData({
+        full_name: customer.full_name || "",
+        job_title: customer.job_title || "",
+        company_name: customer.company_name || "",
+        category: customer.category || "",
+        description: customer.description || "",
+        phone: customer.phone || "",
+        whatsapp: customer.whatsapp || "",
+        email: customer.email || "",
+        instagram: customer.instagram || "",
+        website: customer.website || "",
+        address: customer.address || "",
+        google_review_url: customer.google_review_url || "",
+        facebook_url: customer.facebook_url || customer.facebook || "",
+        linkedin_url: customer.linkedin_url || customer.linkedin || "",
+        twitter_url: customer.twitter_url || customer.x_url || "",
+        drive_url: customer.drive_url || customer.google_drive_url || "",
+        photo_url: customer.photo_url || "",
+        banner_url: customer.banner_url || "",
+        enquiry_enabled: Boolean(customer.enquiry_enabled),
+        enquiry_delivery_dashboard: customer.enquiry_delivery_dashboard !== undefined ? Boolean(customer.enquiry_delivery_dashboard) : true,
+        enquiry_delivery_email: Boolean(customer.enquiry_delivery_email),
+        enquiry_delivery_whatsapp: Boolean(customer.enquiry_delivery_whatsapp),
+      });
     }
-
-    loadProfile();
-  }, []);
+  }, [customer]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -341,7 +320,7 @@ export default function CustomerProfileEditorPage() {
     }
   }
 
-  if (loading) {
+  if (contextLoading) {
 
     return (
       <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-3xl p-12 text-center space-y-3 shadow-card">
@@ -359,7 +338,7 @@ export default function CustomerProfileEditorPage() {
         </div>
         <h2 className="text-xl font-bold text-on-surface">No Profile Found</h2>
         <p className="text-body-sm text-on-surface-variant leading-relaxed">
-          {errorMsg || "Unable to locate a digital business card linked to your account."}
+          {errorMsg || contextError || "Unable to locate a digital business card linked to your account."}
         </p>
         <Link
           href="/dashboard"

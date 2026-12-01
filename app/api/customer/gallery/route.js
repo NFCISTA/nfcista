@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { authenticateCustomer } from "@/lib/customerAuth";
 import { isValidHttpUrl } from "@/lib/customers";
 import { revalidateCustomerProfile } from "@/lib/revalidateProfile";
+import { getOwnedGalleryImagePath } from "@/lib/storageOwnership";
 
 export const dynamic = "force-dynamic";
 
@@ -417,15 +418,11 @@ export async function DELETE(request) {
       return NextResponse.json({ error: "Failed to delete gallery item. Please try again." }, { status: 500 });
     }
 
-    // 4. Clean up storage files asynchronously using service-role client if configured
+    // 4. Clean up storage files asynchronously ONLY if ownership is verified
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
     if (serviceRoleKey && images && images.length > 0) {
-      const marker = `/${BUCKET}/`;
       const filePaths = images
-        .map((img) => {
-          const idx = (img.image_url || "").indexOf(marker);
-          return idx !== -1 ? img.image_url.substring(idx + marker.length) : null;
-        })
+        .map((img) => getOwnedGalleryImagePath(img.image_url, customer.id, itemId))
         .filter(Boolean);
 
       if (filePaths.length > 0) {
@@ -434,9 +431,17 @@ export async function DELETE(request) {
           serviceRoleKey,
           { auth: { persistSession: false, autoRefreshToken: false } }
         );
-        serviceClient.storage.from(BUCKET).remove(filePaths).catch((e) => {
+        try {
+          const { error: storageErr } = await serviceClient.storage.from(BUCKET).remove(filePaths);
+          if (storageErr) {
+            console.warn("[customer/gallery] Storage cleanup notice:", storageErr.message);
+          }
+        } catch (e) {
           console.warn("[customer/gallery] Storage cleanup notice:", e?.message);
-        });
+        }
+      }
+      if (filePaths.length < images.length) {
+        console.warn("[customer/gallery] Skipped storage deletion for one or more unowned or non-bucket image URLs.");
       }
     }
 
