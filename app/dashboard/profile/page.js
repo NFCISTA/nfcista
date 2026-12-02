@@ -7,9 +7,12 @@ import { supabase } from "@/lib/supabaseClient";
 import { useCustomer } from "../layout";
 import CustomerGalleryManager from "@/components/dashboard/CustomerGalleryManager";
 import CustomerSecuritySection from "@/components/dashboard/CustomerSecuritySection";
-
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+import {
+  optimizeProfilePhoto,
+  optimizeBannerImage,
+  validateOriginalImageFile,
+  validateOptimizedImageFile,
+} from "@/lib/imageCompression";
 
 export default function CustomerProfileEditorPage() {
   const { customer, loading: contextLoading, error: contextError, setCustomer } = useCustomer();
@@ -20,12 +23,14 @@ export default function CustomerProfileEditorPage() {
 
   // Photo upload state
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [photoStatus, setPhotoStatus] = useState("");
   const [photoError, setPhotoError] = useState("");
   const [photoSuccess, setPhotoSuccess] = useState("");
   const fileInputRef = useRef(null);
 
   // Banner upload state
   const [uploadingBanner, setUploadingBanner] = useState(false);
+  const [bannerStatus, setBannerStatus] = useState("");
   const [bannerError, setBannerError] = useState("");
   const [bannerSuccess, setBannerSuccess] = useState("");
   const bannerInputRef = useRef(null);
@@ -135,8 +140,10 @@ export default function CustomerProfileEditorPage() {
     }
   }
 
-  // ── Photo Upload ────────────────────────────────────────────────────────
-  async function handlePhotoUpload(e) {
+  async function uploadOptimizedCustomerImage(
+    e,
+    { optimizeFn, endpoint, urlField, setUploading, setStatus, setError, setSuccess }
+  ) {
     const file = e.target.files?.[0];
     if (!e.target) return;
     // Reset so the same file can be re-selected after error
@@ -144,53 +151,92 @@ export default function CustomerProfileEditorPage() {
 
     if (!file) return;
 
-    // Client-side validation before upload
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      setPhotoError("Invalid file type. Please choose a JPG, PNG, or WebP image.");
-      return;
-    }
-    if (file.size > MAX_SIZE_BYTES) {
-      setPhotoError("File is too large. Maximum allowed size is 5 MB.");
+    setError("");
+    setSuccess("");
+    setStatus("");
+
+    // 1. Validate original file (JPG/PNG/WebP, <= 20 MB) before optimizing
+    const originalCheck = validateOriginalImageFile(file);
+    if (!originalCheck.valid) {
+      setError(originalCheck.error);
       return;
     }
 
-    setPhotoError("");
-    setPhotoSuccess("");
-    setUploadingPhoto(true);
+    setUploading(true);
+    setStatus("Optimizing image...");
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error("Session expired. Please log in again.");
+      // 2. Resize & compress without mutating original File
+      const optimized = await optimizeFn(file);
+      if (!optimized?.success || !optimized.file) {
+        setError(
+          optimized?.error ||
+            "Unable to optimize this image. Please try another JPG, PNG or WebP image."
+        );
+        return;
+      }
 
+      // 3. Verify optimized file satisfies server MIME + < 5 MB limits
+      const finalCheck = validateOptimizedImageFile(optimized.file);
+      if (!finalCheck.valid) {
+        setError(finalCheck.error);
+        return;
+      }
+
+      setStatus("Image ready to upload.");
+
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setError("Session expired. Please log in again.");
+        return;
+      }
+
+      // 4. Upload optimized file via existing secure route
       const fd = new FormData();
-      fd.append("file", file);
+      fd.append("file", optimized.file);
 
-      const res = await fetch("/api/customer/photo", {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { Authorization: `Bearer ${session.access_token}` },
         body: fd,
       });
 
       const contentType = res.headers.get("content-type") || "";
-      const result = contentType.includes("application/json") ? await res.json() : null;
+      const result = contentType.includes("application/json")
+        ? await res.json().catch(() => null)
+        : null;
 
       if (!res.ok) {
-        const msg = result?.error || `Upload failed (HTTP ${res.status}).`;
-        setPhotoError(msg);
+        setError(result?.error || "Unable to upload image right now. Please try again.");
         return;
       }
 
-      // Update local state with the new URL — no full form save needed
-      const newUrl = result.photo_url || "";
-      setFormData((prev) => ({ ...prev, photo_url: newUrl }));
-      setCustomer((prev) => ({ ...prev, photo_url: newUrl }));
-      setPhotoSuccess("Profile photo updated successfully!");
-      setTimeout(() => setPhotoSuccess(""), 5000);
-    } catch (err) {
-      setPhotoError(err.message || "An unexpected error occurred during upload.");
+      const newUrl = result?.[urlField] || "";
+      setFormData((prev) => ({ ...prev, [urlField]: newUrl }));
+      setCustomer((prev) => ({ ...prev, [urlField]: newUrl }));
+      setSuccess("Image uploaded successfully.");
+      setTimeout(() => setSuccess(""), 5000);
+    } catch {
+      setError("Unable to upload image right now. Please try again.");
     } finally {
-      setUploadingPhoto(false);
+      setStatus("");
+      setUploading(false);
     }
+  }
+
+  // ── Photo Upload ────────────────────────────────────────────────────────
+  async function handlePhotoUpload(e) {
+    await uploadOptimizedCustomerImage(e, {
+      optimizeFn: optimizeProfilePhoto,
+      endpoint: "/api/customer/photo",
+      urlField: "photo_url",
+      setUploading: setUploadingPhoto,
+      setStatus: setPhotoStatus,
+      setError: setPhotoError,
+      setSuccess: setPhotoSuccess,
+    });
   }
 
   async function handlePhotoRemove() {
@@ -231,57 +277,15 @@ export default function CustomerProfileEditorPage() {
 
   // ── Profile Banner Handlers ──────────────────────────────────────────────
   async function handleBannerUpload(e) {
-    const file = e.target.files?.[0];
-    if (!e.target) return;
-    e.target.value = "";
-
-    if (!file) return;
-
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      setBannerError("Invalid file type. Please choose a JPG, PNG, or WebP image.");
-      return;
-    }
-    if (file.size > MAX_SIZE_BYTES) {
-      setBannerError("File is too large. Maximum allowed size is 5 MB.");
-      return;
-    }
-
-    setBannerError("");
-    setBannerSuccess("");
-    setUploadingBanner(true);
-
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error("Session expired. Please log in again.");
-
-      const fd = new FormData();
-      fd.append("file", file);
-
-      const res = await fetch("/api/customer/banner", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${session.access_token}` },
-        body: fd,
-      });
-
-      const contentType = res.headers.get("content-type") || "";
-      const result = contentType.includes("application/json") ? await res.json() : null;
-
-      if (!res.ok) {
-        const msg = result?.error || `Upload failed (HTTP ${res.status}).`;
-        setBannerError(msg);
-        return;
-      }
-
-      const newUrl = result.banner_url || "";
-      setFormData((prev) => ({ ...prev, banner_url: newUrl }));
-      setCustomer((prev) => ({ ...prev, banner_url: newUrl }));
-      setBannerSuccess("Custom profile banner updated successfully!");
-      setTimeout(() => setBannerSuccess(""), 5000);
-    } catch (err) {
-      setBannerError(err.message || "An unexpected error occurred during banner upload.");
-    } finally {
-      setUploadingBanner(false);
-    }
+    await uploadOptimizedCustomerImage(e, {
+      optimizeFn: optimizeBannerImage,
+      endpoint: "/api/customer/banner",
+      urlField: "banner_url",
+      setUploading: setUploadingBanner,
+      setStatus: setBannerStatus,
+      setError: setBannerError,
+      setSuccess: setBannerSuccess,
+    });
   }
 
   async function handleBannerRemove() {
@@ -533,12 +537,18 @@ export default function CustomerProfileEditorPage() {
                 )}
 
                 <p className="text-[10px] text-on-surface-variant mt-0.5">
-                  JPG, PNG or WebP · Max 5 MB
+                  JPG, PNG or WebP · Up to 20 MB (auto-optimized)
                 </p>
               </div>
             </div>
 
             {/* Photo-specific feedback banners */}
+            {photoStatus && (
+              <div className="mt-3 flex items-center gap-2 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface text-xs font-semibold">
+                <div className="w-3.5 h-3.5 border-2 border-primary/30 border-t-primary rounded-full animate-spin shrink-0" />
+                <span>{photoStatus}</span>
+              </div>
+            )}
             {photoError && (
               <div className="mt-3 flex items-center gap-2 p-3 rounded-xl bg-error-container/20 border border-error/30 text-error text-xs font-semibold">
                 <span className="material-symbols-outlined text-[16px] shrink-0">error</span>
@@ -639,11 +649,17 @@ export default function CustomerProfileEditorPage() {
               )}
 
               <p className="text-[10px] text-on-surface-variant w-full mt-1">
-                Recommended: 1200 × 500 px (approx. 2.4:1 ratio) · JPG, PNG, or WebP · Max 5 MB
+                Recommended: 1200 × 500 px (approx. 2.4:1 ratio) · JPG, PNG, or WebP · Up to 20 MB (auto-optimized)
               </p>
             </div>
 
             {/* Banner feedback alerts */}
+            {bannerStatus && (
+              <div className="mt-3 flex items-center gap-2 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 text-on-surface text-xs font-semibold">
+                <div className="w-3.5 h-3.5 border-2 border-primary/30 border-t-primary rounded-full animate-spin shrink-0" />
+                <span>{bannerStatus}</span>
+              </div>
+            )}
             {bannerError && (
               <div className="mt-3 flex items-center gap-2 p-3 rounded-xl bg-error-container/20 border border-error/30 text-error text-xs font-semibold">
                 <span className="material-symbols-outlined text-[16px] shrink-0">error</span>
