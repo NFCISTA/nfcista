@@ -6,10 +6,20 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  if (!slug) return { title: "Leave a Review — NFCISTA" };
+  if (!slug) {
+    return {
+      title: "Leave a Review — NFCISTA",
+      robots: { index: false, follow: false },
+    };
+  }
 
   const customer = await getCustomerBySlug(slug);
-  if (!customer) return { title: "Review — NFCISTA" };
+  if (!customer) {
+    return {
+      title: "Review — NFCISTA",
+      robots: { index: false, follow: false },
+    };
+  }
 
   const businessName = customer.company_name?.trim() || customer.full_name?.trim() || "Business";
   return {

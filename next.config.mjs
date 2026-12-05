@@ -14,6 +14,31 @@ const cspHeader = [
   "upgrade-insecure-requests",
 ].join("; ");
 
+const NOINDEX_HEADERS = [
+  {
+    key: "X-Robots-Tag",
+    value: "noindex, nofollow, noarchive",
+  },
+];
+
+const NOINDEX_ROUTE_SOURCES = [
+  "/admin",
+  "/admin/:path*",
+  "/dashboard",
+  "/dashboard/:path*",
+  "/portal",
+  "/portal/:path*",
+  "/login",
+  "/forgot-password",
+  "/reset-password",
+  "/privacy/data-request",
+  "/api/:path*",
+  "/r/:path*",
+  "/review/:path*",
+  "/dev/:path*",
+  "/demo",
+];
+
 const nextConfig = {
   images: {
     remotePatterns: [
@@ -64,6 +89,19 @@ const nextConfig = {
           },
         ],
       },
+      ...NOINDEX_ROUTE_SOURCES.map((source) => ({
+        source,
+        headers: NOINDEX_HEADERS,
+      })),
+      // Prevent search engines from indexing Vercel Preview deployments
+      ...(process.env.VERCEL_ENV === "preview"
+        ? [
+            {
+              source: "/(.*)",
+              headers: NOINDEX_HEADERS,
+            },
+          ]
+        : []),
     ];
   },
 };
