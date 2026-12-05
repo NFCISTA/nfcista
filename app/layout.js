@@ -40,14 +40,10 @@ export const metadata = {
   authors: [{ name: "NFCISTA" }],
   creator: "NFCISTA",
   publisher: "NFCISTA",
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     title: "NFCISTA - Smart NFC Business Cards",
     description:
       "NFCISTA creates smart NFC digital business cards that make sharing your contact and business details simple.",
-    url: "https://nfcista.vercel.app/",
     siteName: "NFCISTA",
     locale: "en_US",
     type: "website",
@@ -71,7 +67,6 @@ export const metadata = {
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
 };
 
 export default function RootLayout({ children }) {

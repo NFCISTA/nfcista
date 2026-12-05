@@ -2,13 +2,16 @@ import Link from "next/link";
 import Image from "next/image";
 import { getPublicProducts, STOCK_STATUS_CONFIG, formatPrice } from "@/lib/products";
 import { getAllProducts } from "@/data/products";
+import { buildPublicMetadata } from "@/lib/seo";
 import Footer from "@/components/home/Footer";
 
-export const metadata = {
+export const metadata = buildPublicMetadata({
   title: "NFCISTA Products — Smart Contactless NFC Cards & Stands",
   description:
     "Explore NFCISTA smart contactless NFC cards for Google Reviews, Instagram profile growth, WhatsApp messaging, and digital business cards.",
-};
+  path: "/products",
+  image: "/images/product-showcase.png",
+});
 
 // Revalidate public products periodically
 export const revalidate = 60;

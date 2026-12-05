@@ -3,36 +3,71 @@ import Image from "next/image";
 import Link from "next/link";
 import { getPublicProductBySlug, STOCK_STATUS_CONFIG, formatPrice } from "@/lib/products";
 import { getProductBySlug as getStaticProductBySlug } from "@/data/products";
+import { buildPublicMetadata } from "@/lib/seo";
 import ProductPageTemplate from "@/components/products/ProductPageTemplate";
 import Footer from "@/components/home/Footer";
 
 export const revalidate = 60;
 
+/**
+ * Allows only safe local single-slash paths or valid HTTPS URLs for metadata images.
+ * Rejects protocol-relative // URLs, http:, javascript:, data:, and control characters.
+ */
+function getSafeProductImageUrl(value) {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return undefined;
+
+  if (trimmed.startsWith("/")) {
+    return trimmed.startsWith("//") || trimmed.startsWith("/\\")
+      ? undefined
+      : trimmed;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" ? parsed.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
+  const cleanSlug = encodeURIComponent(String(slug || "").toLowerCase().trim());
   const product = await getPublicProductBySlug(slug);
 
   if (product) {
-    return {
+    const productSlug = encodeURIComponent(
+      String(product.slug || slug || "").toLowerCase().trim()
+    );
+
+    return buildPublicMetadata({
       title: `${product.name} — NFCISTA Products`,
       description:
         product.short_description ||
         product.description?.slice(0, 160) ||
         `Order the ${product.name} smart contactless NFC solution from NFCISTA.`,
-    };
+      path: `/products/${productSlug || cleanSlug}`,
+      image: getSafeProductImageUrl(product.image_url),
+    });
   }
 
   // Check static catalog fallback
   const staticProduct = getStaticProductBySlug(slug);
   if (staticProduct) {
-    return {
+    return buildPublicMetadata({
       title: `${staticProduct.name} — NFCISTA`,
       description: staticProduct.description || staticProduct.tagline,
-    };
+      path: `/products/${staticProduct.slug}`,
+      image: getSafeProductImageUrl(staticProduct.image),
+    });
   }
 
   return {
-    title: "Product Details — NFCISTA",
+    title: "Product Not Found — NFCISTA",
+    description: "The requested product could not be found.",
+    robots: { index: false, follow: false },
   };
 }
 

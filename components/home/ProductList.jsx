@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { getPublicProducts, formatPrice } from "@/lib/products";
 import { products as fallbackProducts } from "@/data/products";
 
@@ -148,6 +149,17 @@ export default async function ProductList() {
               </div>
             </div>
           ))}
+        </div>
+
+        {/* View All Products link */}
+        <div className="mt-10 flex justify-start">
+          <Link
+            href="/products"
+            className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-brand-text hover:text-fg border border-line hover:border-brand/40 bg-ink-alt px-5 py-2.5 rounded-full transition-colors"
+          >
+            <span>View all products</span>
+            <span aria-hidden="true">&rarr;</span>
+          </Link>
         </div>
       </div>
     </section>
