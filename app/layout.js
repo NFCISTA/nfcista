@@ -62,6 +62,9 @@ export const metadata = {
       follow: true,
     },
   },
+  verification: {
+    google: "eztrG3KS5vBamvwUlmDqtXl4qOiHXzhRjlL_6Tc5YE8",
+  },
 };
 
 export const viewport = {
