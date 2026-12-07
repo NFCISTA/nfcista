@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useId } from "react";
+import { buildNfcistaWhatsAppUrl } from "@/lib/siteConfig";
 
 /**
  * WhatsAppOrderButton
@@ -12,8 +13,6 @@ import { useState, useEffect, useId } from "react";
  *
  * No customer information is saved in any database or localStorage.
  */
-
-const WHATSAPP_NUMBER = "919000000000";
 
 const sizeMap = {
   sm: "px-4 py-2 text-label-sm gap-1.5",
@@ -93,8 +92,7 @@ Additional message: ${messageText}
 
 Please share the details and pricing.`;
 
-    const encodedMessage = encodeURIComponent(rawMessage);
-    const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
+    const whatsappUrl = buildNfcistaWhatsAppUrl(rawMessage);
 
     window.open(whatsappUrl, "_blank", "noopener,noreferrer");
     setIsOpen(false);

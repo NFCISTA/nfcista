@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import WhatsAppOrderButton from "@/components/products/WhatsAppOrderButton";
+import { buildNfcistaWhatsAppUrl } from "@/lib/siteConfig";
 
 /**
  * Shared product page template for all NFCISTA product pages.
@@ -345,7 +346,7 @@ export default function ProductPageTemplate({ product }) {
               <div className="mt-8 pt-6 border-t border-outline-variant/20 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <span className="text-body-sm text-on-surface-variant">Have a question?</span>
                 <a
-                  href="https://wa.me/919000000000?text=Hi%20NFCISTA%2C%20I%20have%20a%20question%20about%20your%20NFC%20cards."
+                  href={buildNfcistaWhatsAppUrl("Hi NFCISTA, I have a question about your NFC cards.")}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-body-sm font-semibold text-[#25D366] hover:underline"
