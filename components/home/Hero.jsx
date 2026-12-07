@@ -1,155 +1,108 @@
-import fs from "node:fs";
-import path from "node:path";
 import Image from "next/image";
+import Link from "next/link";
+import { buildNfcistaWhatsAppUrl } from "@/lib/siteConfig";
 
 export default function Hero() {
-  // Check if user uploaded a custom hero photo
-  const heroPhotoPath = path.join(process.cwd(), "public", "images", "hero-product.png");
-  const hasCustomPhoto = fs.existsSync(heroPhotoPath);
+  const whatsappOrderUrl = buildNfcistaWhatsAppUrl(
+    "Hi NFCISTA, I'm interested in ordering NFC smart cards for my business. Please share details."
+  );
 
   return (
-    <section className="relative pt-12 pb-20 md:pt-24 md:pb-32 bg-ink overflow-hidden border-b border-line">
+    <section className="relative pt-12 pb-16 md:pt-20 md:pb-24 bg-ink overflow-hidden border-b border-line">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-          {/* Left Column: Headline & Action */}
-          <div className="lg:col-span-7 flex flex-col items-start space-y-8 animate-fadeUp">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Left Column: Headline, Product Summary & CTAs */}
+          <div className="lg:col-span-6 flex flex-col items-start space-y-6 animate-fadeUp">
             {/* Mono Category Label */}
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-ink-alt border border-line">
               <span className="w-1.5 h-1.5 rounded-full bg-brand" />
               <span className="font-mono text-xs uppercase tracking-wider text-brand-text">
-                Smart NFC for shops
+                NFC Smart Cards &amp; Stands
               </span>
             </div>
 
             {/* H1 Headline */}
-            <h1 className="font-display font-bold text-fg tracking-[-0.035em] text-[40px] sm:text-[54px] lg:text-[76px] leading-[1.05]">
-              Not a sticker. A tap system built for your shop.
+            <h1 className="font-display font-bold text-fg tracking-[-0.035em] text-[36px] sm:text-[50px] lg:text-[60px] leading-[1.06]">
+              Custom NFC smart cards built for your business.
             </h1>
 
-            {/* Body Copy */}
+            {/* Concise Supporting Copy */}
             <p className="font-sans text-base sm:text-lg text-muted max-w-xl leading-relaxed">
-              Most NFC sellers hand you a blank tag. We design, program and test a finished piece that turns one tap into a review, an order or a follower.
+              Turn every in-person tap into action with Digital Business Cards, Google Review NFC Cards, Instagram Cards, and WhatsApp Cards — custom-branded, programmed, and ready to use.
             </p>
 
-            {/* Pill Buttons */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full sm:w-auto pt-2">
-              <a
-                href="#inquire"
-                className="inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-brand hover:bg-brand-hover text-white font-semibold text-sm tracking-wide transition-all active:scale-[0.98] shadow-sm select-none"
+            {/* Primary & Secondary CTAs */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 w-full sm:w-auto pt-1">
+              <Link
+                href="/products"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 py-3.5 rounded-full bg-brand hover:bg-brand-hover text-white font-semibold text-sm tracking-wide transition-all active:scale-[0.98] shadow-sm select-none"
               >
-                Request a quote
-              </a>
+                <span>Explore Products</span>
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                  <polyline points="12 5 19 12 12 19" />
+                </svg>
+              </Link>
+
               <a
-                href="#demo"
-                className="inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-ink-alt hover:bg-line text-fg border border-line font-semibold text-sm tracking-wide transition-all active:scale-[0.98] select-none"
+                href={whatsappOrderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-7 py-3.5 rounded-full bg-ink-alt hover:bg-line text-fg border border-line font-semibold text-sm tracking-wide transition-all active:scale-[0.98] select-none"
               >
-                See the tap
+                <svg
+                  className="w-4 h-4 text-emerald-400 shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                </svg>
+                <span>Order on WhatsApp</span>
               </a>
+            </div>
+
+            {/* Concise Key Attributes */}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs font-mono text-dim">
+              <span>No app required</span>
+              <span aria-hidden="true" className="text-line">&bull;</span>
+              <span>NFC tap + QR backup</span>
+              <span aria-hidden="true" className="text-line">&bull;</span>
+              <span>Updatable links</span>
             </div>
           </div>
 
-          {/* Right Column: Hardware Stand Presentation */}
-          <div className="lg:col-span-5 flex justify-center items-center relative">
-            {hasCustomPhoto ? (
-              <div className="relative w-full max-w-[380px] aspect-[4/5] rounded-[24px] overflow-hidden border border-line bg-ink-alt">
+          {/* Right Column: Official NFCISTA Product Showcase */}
+          <div className="lg:col-span-6 flex justify-center lg:justify-end items-center">
+            <div className="w-full max-w-[540px] rounded-[24px] bg-ink-alt border border-line p-2.5 sm:p-3 shadow-2xl">
+              <div className="relative w-full aspect-[3/2] rounded-[16px] overflow-hidden bg-ink">
                 <Image
-                  src="/images/hero-product.png"
-                  alt="NFCISTA Smart Countertop Hardware"
+                  src="/images/product-showcase.png"
+                  alt="NFCISTA custom NFC smart cards showcase featuring Google Review NFC Cards, Digital Business Cards, Instagram Cards, and WhatsApp Cards"
                   fill
-                  sizes="(max-width: 768px) 100vw, 380px"
-                  className="object-contain p-4"
+                  sizes="(max-width: 1024px) 100vw, 540px"
+                  className="object-cover"
                   priority
                 />
               </div>
-            ) : (
-              /* Tall Dark Rounded Product Stand Mockup with Leader-line Callouts */
-              <div className="relative w-full max-w-[360px] flex justify-center">
-                {/* 1. Leader-line Callout: Logo (Top-Left) */}
-                <div className="hidden min-[760px]:flex absolute -left-20 top-8 items-center gap-2 pointer-events-none z-20">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-dim bg-ink-alt/90 border border-line px-2 py-1 rounded">
-                    Your logo, your brand
-                  </span>
-                  <div className="w-8 h-[1px] bg-dim/50" />
-                  <div className="w-1.5 h-1.5 rounded-full bg-brand" />
-                </div>
-
-                {/* 2. Leader-line Callout: Tap zone (Center-Right) */}
-                <div className="hidden min-[760px]:flex absolute -right-20 top-1/2 -translate-y-1/2 items-center gap-2 pointer-events-none z-20">
-                  <div className="w-1.5 h-1.5 rounded-full bg-brand" />
-                  <div className="w-8 h-[1px] bg-dim/50" />
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-dim bg-ink-alt/90 border border-line px-2 py-1 rounded">
-                    Tap zone
-                  </span>
-                </div>
-
-                {/* 3. Leader-line Callout: Call to action (Bottom-Left) */}
-                <div className="hidden min-[760px]:flex absolute -left-24 bottom-12 items-center gap-2 pointer-events-none z-20">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-dim bg-ink-alt/90 border border-line px-2 py-1 rounded">
-                    One clear call to action
-                  </span>
-                  <div className="w-8 h-[1px] bg-dim/50" />
-                  <div className="w-1.5 h-1.5 rounded-full bg-brand" />
-                </div>
-
-                {/* Physical Countertop Stand */}
-                <div className="w-[280px] sm:w-[320px] aspect-[1/1.6] rounded-[28px] bg-ink-alt border border-line shadow-2xl p-6 flex flex-col justify-between relative overflow-hidden select-none">
-                  {/* Subtle stand bevel / edge hairline */}
-                  <div className="absolute inset-0 rounded-[28px] border border-white/[0.04] pointer-events-none" />
-
-                  {/* Top Bar: Brand Logo & NFC Tag */}
-                  <div className="flex items-center justify-between text-dim text-xs font-mono">
-                    <span className="font-bold tracking-wider text-fg/80 border border-line px-2.5 py-1 rounded-md bg-ink">
-                      [YOUR LOGO]
-                    </span>
-                    <span className="text-[11px] uppercase tracking-widest text-brand-text font-semibold flex items-center gap-1">
-                      <span className="w-1 h-1 rounded-full bg-brand" />
-                      NFC
-                    </span>
-                  </div>
-
-                  {/* Center: Concentric Blue Rings with NFC Wave Icon (Pulsing Animation) */}
-                  <div className="relative flex items-center justify-center my-auto py-8">
-                    {/* Ring 1 - Outer pulse */}
-                    <div className="absolute w-36 h-36 rounded-full border border-brand/30 animate-tapPulse pointer-events-none" />
-                    {/* Ring 2 - Delayed pulse */}
-                    <div
-                      className="absolute w-36 h-36 rounded-full border border-brand/20 animate-tapPulse pointer-events-none"
-                      style={{ animationDelay: "1.6s" }}
-                    />
-                    {/* Ring 3 - Static inner boundary */}
-                    <div className="w-24 h-24 rounded-full border border-brand/40 bg-brand/5 flex items-center justify-center shadow-inner">
-                      {/* Central NFC Wave Icon */}
-                      <div className="w-12 h-12 rounded-full bg-brand flex items-center justify-center text-white shadow-lg">
-                        <svg
-                          className="w-6 h-6"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <path d="M6 8a9 9 0 0 1 12 0" />
-                          <path d="M8.5 11.5a5 5 0 0 1 7 0" />
-                          <circle cx="12" cy="15" r="1.5" fill="currentColor" />
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Bottom: Finished Call to Action */}
-                  <div className="text-center pt-4 border-t border-line/60">
-                    <div className="text-xs uppercase tracking-wider font-mono text-dim mb-1">
-                      Customer Directive
-                    </div>
-                    <div className="font-display text-sm font-semibold text-fg">
-                      Tap to review us
-                    </div>
-                  </div>
-                </div>
+              <div className="px-2 pt-3 pb-1 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-sans text-muted">
+                  Google Review Cards &bull; Digital Business Cards &bull; Instagram Cards &bull; WhatsApp Cards
+                </span>
+                <span className="font-mono text-[11px] uppercase tracking-wider text-brand-text">
+                  Custom Branded
+                </span>
               </div>
-            )}
+            </div>
           </div>
         </div>
       </div>
