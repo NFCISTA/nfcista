@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getPublicProductBySlug, STOCK_STATUS_CONFIG, formatPrice } from "@/lib/products";
 import { getProductBySlug as getStaticProductBySlug } from "@/data/products";
 import { buildPublicMetadata } from "@/lib/seo";
+import { buildProductOrderWhatsAppUrl } from "@/lib/siteConfig";
 import ProductPageTemplate from "@/components/products/ProductPageTemplate";
 import Footer from "@/components/home/Footer";
 
@@ -90,11 +91,12 @@ export default async function ProductDetailPage({ params }) {
   const stockConfig =
     STOCK_STATUS_CONFIG[product.stock_status] || STOCK_STATUS_CONFIG.in_stock;
 
-  const defaultWaText = encodeURIComponent(
-    `Hi NFCISTA, I would like to order the ${product.name} (${product.product_code || ""}). Please confirm availability and delivery.`
-  );
   const waUrl =
-    product.whatsapp_url || `https://wa.me/919000000000?text=${defaultWaText}`;
+    product.whatsapp_url ||
+    buildProductOrderWhatsAppUrl(
+      product.name,
+      `Hi NFCISTA, I would like to order the ${product.name} (${product.product_code || ""}). Please confirm availability and delivery.`
+    );
 
   // Gallery array: primary image + extra gallery images
   const allImages = [product.image_url, ...(product.gallery_images || [])].filter(Boolean);

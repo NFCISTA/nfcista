@@ -3,6 +3,7 @@ import Image from "next/image";
 import { getPublicProducts, STOCK_STATUS_CONFIG, formatPrice } from "@/lib/products";
 import { getAllProducts } from "@/data/products";
 import { buildPublicMetadata } from "@/lib/seo";
+import { buildNfcistaWhatsAppUrl, buildProductOrderWhatsAppUrl } from "@/lib/siteConfig";
 import Footer from "@/components/home/Footer";
 
 export const metadata = buildPublicMetadata({
@@ -51,7 +52,7 @@ export default async function ProductsPage() {
               <span>Home</span>
             </Link>
             <a
-              href="https://wa.me/919000000000?text=Hi%20NFCISTA%2C%20I%20would%20like%20to%20inquire%20about%20your%20NFC%20products."
+              href={buildNfcistaWhatsAppUrl("Hi NFCISTA, I would like to inquire about your NFC products.")}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#25D366] text-white text-label-sm font-semibold hover:bg-[#20ba59] shadow-sm transition-all active:scale-[0.98]"
@@ -91,11 +92,12 @@ export default async function ProductsPage() {
                   const stockConfig =
                     STOCK_STATUS_CONFIG[product.stock_status] || STOCK_STATUS_CONFIG.in_stock;
 
-                  const defaultWaText = encodeURIComponent(
-                    `Hi NFCISTA, I would like to order the ${product.name} (${product.product_code || ""}). Please share details.`
-                  );
                   const waUrl =
-                    product.whatsapp_url || `https://wa.me/919000000000?text=${defaultWaText}`;
+                    product.whatsapp_url ||
+                    buildProductOrderWhatsAppUrl(
+                      product.name,
+                      `Hi NFCISTA, I would like to order the ${product.name} (${product.product_code || ""}). Please share details.`
+                    );
 
                   return (
                     <div
