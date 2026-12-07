@@ -10,27 +10,38 @@ import FaqSection from "@/components/home/FaqSection";
 import InquirySection from "@/components/home/InquirySection";
 import Footer from "@/components/home/Footer";
 
+const homeTitle = "NFCISTA | NFC Smart Cards & Digital Business Cards";
+const homeDescription =
+  "Explore custom-branded NFC smart cards for businesses, including Google Review NFC Cards, Digital Business Cards, Instagram, and WhatsApp cards.";
+const homeOgImage = "https://nfcista.vercel.app/images/product-showcase.png";
+
 export const metadata = {
-  title: "NFCISTA — Smart NFC Tap Systems Built for Shops",
-  description:
-    "Custom-branded, pre-programmed, and tap-tested NFC hardware for shops and counters. Turn one tap into a review, an order, or a follower.",
+  title: homeTitle,
+  description: homeDescription,
   alternates: {
     canonical: "https://nfcista.vercel.app/",
   },
   openGraph: {
-    title: "NFCISTA — Smart NFC Tap Systems Built for Shops",
-    description:
-      "Custom-branded, pre-programmed, and tap-tested NFC hardware. Turn one tap into a review, an order, or a follower.",
+    title: homeTitle,
+    description: homeDescription,
     url: "https://nfcista.vercel.app/",
     siteName: "NFCISTA",
     locale: "en_US",
     type: "website",
+    images: [
+      {
+        url: homeOgImage,
+        width: 1536,
+        height: 1024,
+        alt: "NFCISTA Google Review NFC Cards, Digital Business Cards, Instagram, and WhatsApp NFC cards showcase",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "NFCISTA — Smart NFC Tap Systems Built for Shops",
-    description:
-      "Custom-branded, pre-programmed, and tap-tested NFC hardware for shops and counters.",
+    title: homeTitle,
+    description: homeDescription,
+    images: [homeOgImage],
   },
 };
 
