@@ -44,10 +44,49 @@ export default function ComparisonTable() {
           </p>
         </div>
 
-        {/* Comparison Table Container */}
-        <div className="rounded-[24px] bg-ink border border-line overflow-hidden shadow-2xl">
+        {/* Mobile Stacked Cards (< md) */}
+        <div className="md:hidden space-y-4">
+          {rows.map((row) => (
+            <div
+              key={row.factor}
+              className="rounded-[20px] bg-ink border border-line p-5 space-y-4 shadow-lg"
+            >
+              <div className="font-display font-semibold text-base text-fg pb-3 border-b border-line">
+                {row.factor}
+              </div>
+
+              <div className="space-y-1">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-muted">
+                  Typical NFC Seller
+                </div>
+                <div className="flex items-start gap-2 text-sm text-muted leading-relaxed">
+                  <span className="text-dim select-none" aria-hidden="true">—</span>
+                  <span>{row.typical}</span>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-brand/5 border border-brand/20 p-3.5 space-y-1.5">
+                <div className="font-mono text-[11px] uppercase tracking-wider text-brand-text font-bold flex items-center gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand" />
+                  <span>NFCISTA</span>
+                </div>
+                <div className="flex items-start gap-2 text-sm text-fg font-medium leading-relaxed">
+                  <div className="w-5 h-5 rounded-full bg-brand/10 text-brand flex items-center justify-center shrink-0 mt-0.5">
+                    <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </div>
+                  <span>{row.nfcista}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Comparison Table Container (md+) */}
+        <div className="hidden md:block rounded-[24px] bg-ink border border-line overflow-hidden shadow-2xl">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[640px]">
+            <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-line bg-ink-alt/60">
                   <th scope="col" className="p-5 sm:p-6 font-mono text-xs uppercase tracking-wider text-dim w-1/4">

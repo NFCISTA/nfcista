@@ -38,9 +38,9 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <a href="#products" className="text-dim hover:text-fg transition-colors">
+                <Link href="/products" className="text-dim hover:text-fg transition-colors">
                   Products
-                </a>
+                </Link>
               </li>
               <li>
                 <a href="#process" className="text-dim hover:text-fg transition-colors">
@@ -98,7 +98,7 @@ export default function Footer() {
           </div>
 
           <a
-            href="#"
+            href="#top"
             className="hover:text-fg transition-colors flex items-center gap-1.5 font-medium"
           >
             <span>Back to top</span>
