@@ -6,11 +6,13 @@ import { buildPublicMetadata } from "@/lib/seo";
 const product = getProductBySlug("digital-business-card");
 
 export const metadata = buildPublicMetadata({
-  title: "Digital Business Card — NFCISTA",
+  title: "NFC Digital Business Card for Instant Sharing — NFCISTA",
   description:
-    "Share your full business profile with a single tap. Name, contact details, social links — all on one page. NFCISTA Digital Business Card — coming soon.",
+    "Share your contact details and social links in one tap with an updatable NFC Digital Business Card from NFCISTA. No app required. Enquire to order.",
   path: "/products/digital-business-card",
   image: product?.image,
+  imageWidth: 512,
+  imageHeight: 512,
 });
 
 export default function DigitalBusinessCardPage() {

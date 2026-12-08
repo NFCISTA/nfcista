@@ -6,11 +6,13 @@ import { buildPublicMetadata } from "@/lib/seo";
 const product = getProductBySlug("instagram");
 
 export const metadata = buildPublicMetadata({
-  title: "Instagram NFC Card — NFCISTA",
+  title: "Instagram NFC Card to Grow Business Followers — NFCISTA",
   description:
-    "Let customers tap and open your Instagram profile instantly. No typing, no searching. NFCISTA Instagram NFC Card — coming soon.",
+    "Turn in-person visits into followers with the NFCISTA Instagram NFC Card. Tap to open your profile with QR backup, no handle typing. Enquire to order.",
   path: "/products/instagram",
   image: product?.image,
+  imageWidth: 512,
+  imageHeight: 512,
 });
 
 export default function InstagramPage() {
