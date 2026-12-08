@@ -6,11 +6,13 @@ import { buildPublicMetadata } from "@/lib/seo";
 const product = getProductBySlug("whatsapp");
 
 export const metadata = buildPublicMetadata({
-  title: "WhatsApp NFC Card — NFCISTA",
+  title: "WhatsApp NFC Card for Instant Customer Chats — NFCISTA",
   description:
-    "Let customers tap and open a WhatsApp chat with your business instantly. No number-saving required. NFCISTA WhatsApp NFC Card — coming soon.",
+    "Let customers open a pre-filled WhatsApp chat with your business in one tap. No number-saving required, QR backup included. Enquire to order from NFCISTA.",
   path: "/products/whatsapp",
   image: product?.image,
+  imageWidth: 512,
+  imageHeight: 512,
 });
 
 export default function WhatsAppPage() {
