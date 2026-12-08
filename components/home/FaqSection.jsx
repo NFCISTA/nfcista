@@ -47,9 +47,9 @@ export default function FaqSection() {
               className="group rounded-2xl bg-ink-alt border border-line p-5 sm:p-6 transition-colors open:border-line/90"
             >
               <summary className="flex items-center justify-between gap-4 cursor-pointer list-none select-none">
-                <span className="font-display font-semibold text-base sm:text-lg text-fg group-open:text-brand-text transition-colors">
+                <h3 className="font-display font-semibold text-base sm:text-lg text-fg group-open:text-brand-text transition-colors">
                   {faq.q}
-                </span>
+                </h3>
                 <span
                   className="w-8 h-8 rounded-full bg-ink border border-line flex items-center justify-center text-dim group-hover:text-fg shrink-0 transition-transform duration-200 group-open:rotate-45"
                   aria-hidden="true"

@@ -4,6 +4,26 @@ import { getPublicProducts, formatPrice } from "@/lib/products";
 import { products as fallbackProducts } from "@/data/products";
 import { buildProductOrderWhatsAppUrl } from "@/lib/siteConfig";
 
+const HOMEPAGE_PRODUCT_DESCRIPTIONS = {
+  "google-review":
+    "Opens your Google review form in one tap — built for restaurants, cafes, salons, clinics, and retail counters.",
+  "digital-business-card":
+    "Shares your contact details, company profile, and social links instantly — ideal for founders, sales teams, and professionals.",
+  instagram:
+    "Launches your Instagram profile directly without handle searches — tailored for shops, creators, studios, and pop-up events.",
+  whatsapp:
+    "Starts a pre-filled WhatsApp chat without saving phone numbers — suited for bookings, inquiries, and quick counter orders.",
+};
+
+function getHomepageDescription(slug, fallbackText) {
+  const cleanSlug = typeof slug === "string" ? slug.trim().toLowerCase() : "";
+  return (
+    HOMEPAGE_PRODUCT_DESCRIPTIONS[cleanSlug] ||
+    fallbackText ||
+    "Smart contactless NFC hardware for business."
+  );
+}
+
 export default async function ProductList() {
   // 1. Fetch products from Supabase if available
   let catalog = [];
@@ -14,7 +34,10 @@ export default async function ProductList() {
         id: item.id,
         tag: `P-0${idx + 1}`,
         name: item.name,
-        description: item.short_description || item.description || "Smart contactless NFC hardware for business.",
+        description: getHomepageDescription(
+          item.slug,
+          item.short_description || item.description
+        ),
         price: formatPrice(item.price) || "Price on Request",
         slug: item.slug,
         image: item.image_url || null,
@@ -31,7 +54,10 @@ export default async function ProductList() {
       id: item.id,
       tag: `P-0${idx + 1}`,
       name: item.name,
-      description: item.shortDescription || item.purpose || "Custom branded contactless NFC card.",
+      description: getHomepageDescription(
+        item.slug,
+        item.shortDescription || item.purpose
+      ),
       price: item.price === "Coming Soon" || !item.price ? "Price on Request" : item.price,
       slug: item.slug,
       image: item.image || null,
