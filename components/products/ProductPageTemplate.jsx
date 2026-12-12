@@ -127,14 +127,6 @@ export default function ProductPageTemplate({ product }) {
                   {tagline}
                 </p>
 
-                {/* Coming Soon badge */}
-                <div className="flex items-center gap-3 pt-1">
-                  <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-label-sm font-semibold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                    Coming Soon
-                  </span>
-                </div>
-
                 <WhatsAppOrderButton
                   productName={orderProductName}
                   size="lg"
@@ -159,17 +151,6 @@ export default function ProductPageTemplate({ product }) {
                         className="object-contain"
                         priority
                       />
-                    </div>
-
-                    {/* Floating pill: Coming Soon */}
-                    <div className="absolute -bottom-4 -right-2 sm:-right-6 bg-white border border-outline-variant/30 rounded-xl px-3.5 py-2 shadow-float flex items-center gap-2 z-10 pointer-events-none">
-                      <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-                        <span className="material-symbols-outlined text-[16px]">schedule</span>
-                      </div>
-                      <div>
-                        <div className="text-[11px] font-bold text-on-surface">Coming Soon</div>
-                        <div className="text-[10px] text-on-surface-variant">Order via WhatsApp</div>
-                      </div>
                     </div>
                   </div>
 
@@ -325,7 +306,7 @@ export default function ProductPageTemplate({ product }) {
                 Get Your {name}
               </h2>
               <p className="text-body-lg text-on-surface-variant mb-8 max-w-md mx-auto leading-relaxed">
-                This card is coming soon. Reach out on WhatsApp to express interest and be among the first to order.
+                Ready to get yours? Contact us on WhatsApp to customise your NFC card and place your order.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                 <WhatsAppOrderButton
