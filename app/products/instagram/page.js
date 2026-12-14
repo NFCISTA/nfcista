@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import ProductPageTemplate from "@/components/products/ProductPageTemplate";
+import ProductStructuredData from "@/components/products/ProductStructuredData";
 import { getProductBySlug } from "@/data/products";
 import { buildPublicMetadata } from "@/lib/seo";
 
@@ -20,5 +21,10 @@ export default function InstagramPage() {
     notFound();
   }
 
-  return <ProductPageTemplate product={product} />;
+  return (
+    <>
+      <ProductStructuredData product={product} />
+      <ProductPageTemplate product={product} />
+    </>
+  );
 }
