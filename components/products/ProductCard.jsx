@@ -77,7 +77,7 @@ export default function ProductCard({ product }) {
       {/* Action / Footer Row */}
       <div className="pt-4 border-t border-border-hairline flex items-center justify-between mt-auto">
         <span className="text-[11px] font-semibold text-text-secondary bg-surface-subtle border border-border-hairline px-2.5 py-1 rounded-md">
-          {status || "Coming Soon"}
+          {status || "Available to Order"}
         </span>
 
         <Link
