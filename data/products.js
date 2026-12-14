@@ -23,8 +23,8 @@ export const products = [
       { id: "card", label: "Card", image: "/images/products/google-review-nfc-card.png" },
       { id: "stand", label: "Card + Stand", image: "/images/products/google-review-nfc-card-stand.png" },
     ],
-    status: "Coming Soon",
-    price: "Coming Soon",
+    status: "Available to Order",
+    price: null,
     whatsappMessage:
       "Hi NFCISTA, I'm interested in the Google Review NFC Card. Please share the details and pricing.",
     theme: {
@@ -118,8 +118,8 @@ export const products = [
     description:
       "The NFCISTA Instagram NFC Card opens your Instagram profile the instant a customer or contact taps the card with their phone. No handle to type, no search needed. Perfect for businesses, creators, and entrepreneurs who want to grow their Instagram following from real, in-person conversations — whether at events, shops, markets, or meetings.",
     image: "/images/products/instagram-nfc-card.png",
-    status: "Coming Soon",
-    price: "Coming Soon",
+    status: "Available to Order",
+    price: null,
     whatsappMessage:
       "Hi NFCISTA, I'm interested in the Instagram NFC Card. Please share the details and pricing.",
     theme: {
@@ -213,8 +213,8 @@ export const products = [
     description:
       "The NFCISTA WhatsApp NFC Card opens a pre-filled WhatsApp chat with your business the moment someone taps it. No need to save your number, copy a link, or search for you. Customers are one tap away from asking a question, placing an order, or booking an appointment — directly over WhatsApp. Ideal for any business that uses WhatsApp as a primary customer communication channel.",
     image: "/images/products/whatsapp-nfc-card.png",
-    status: "Coming Soon",
-    price: "Coming Soon",
+    status: "Available to Order",
+    price: null,
     whatsappMessage:
       "Hi NFCISTA, I'm interested in the WhatsApp NFC Card. Please share the details and pricing.",
     theme: {
@@ -313,8 +313,8 @@ export const products = [
       { id: "black", label: "Black", image: "/images/products/digital-business-card-black.png" },
       { id: "white", label: "White", image: "/images/products/digital-business-card-white.png" },
     ],
-    status: "Coming Soon",
-    price: "Coming Soon",
+    status: "Available to Order",
+    price: null,
     whatsappMessage:
       "Hi NFCISTA, I'm interested in the Digital Business Card. Please share the details and pricing.",
     theme: {

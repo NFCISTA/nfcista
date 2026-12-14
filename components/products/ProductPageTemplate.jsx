@@ -173,7 +173,7 @@ export default function ProductPageTemplate({ product }) {
                   {/* Variant selector (only for products with variants, e.g. Digital Business Card & Google Review) */}
                   {product.variants && product.variants.length > 1 && (
                     <div
-                      className="mt-8 flex items-center gap-1.5 p-1 rounded-full bg-white/90 backdrop-blur-sm border border-outline-variant/30 shadow-xs relative z-20"
+                      className="mt-8 flex flex-wrap items-center justify-center gap-1.5 p-1.5 rounded-2xl bg-white/90 backdrop-blur-sm border border-outline-variant/30 shadow-xs relative z-20 max-w-full"
                       role="group"
                       aria-label={`${name} variants`}
                     >
@@ -185,13 +185,25 @@ export default function ProductPageTemplate({ product }) {
                             type="button"
                             onClick={() => setSelectedVariantId(v.id)}
                             aria-pressed={isSelected}
-                            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                            className={`inline-flex items-center gap-2.5 pl-1.5 pr-4 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                               isSelected
                                 ? "bg-primary text-white shadow-sm"
                                 : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low"
                             }`}
                           >
-                            {v.label}
+                            {v.image && (
+                              <span className="relative w-11 h-11 rounded-lg overflow-hidden bg-surface-container-lowest border border-outline-variant/20 shrink-0">
+                                <Image
+                                  src={v.image}
+                                  alt={`${name} - ${v.label}`}
+                                  width={44}
+                                  height={44}
+                                  loading="lazy"
+                                  className="w-full h-full object-contain"
+                                />
+                              </span>
+                            )}
+                            <span>{v.label}</span>
                           </button>
                         );
                       })}

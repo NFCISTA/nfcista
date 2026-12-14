@@ -262,9 +262,9 @@ export default async function ProductsPage() {
                     </div>
 
                     <div className="pt-5 border-t border-outline-variant/20 flex items-center justify-between mt-auto">
-                      <span className="inline-flex items-center gap-1.5 text-label-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                        <span>{product.status || "Coming Soon"}</span>
+                      <span className="inline-flex items-center gap-1.5 text-label-sm font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        <span>{product.status || "Available to Order"}</span>
                       </span>
 
                       <Link
