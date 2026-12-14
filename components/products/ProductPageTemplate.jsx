@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import WhatsAppOrderButton from "@/components/products/WhatsAppOrderButton";
+import { getAllProducts } from "@/data/products";
 import { buildNfcistaWhatsAppUrl } from "@/lib/siteConfig";
 
 /**
@@ -54,6 +55,9 @@ export default function ProductPageTemplate({ product }) {
     activeVariant && product.variants && product.variants.length > 1
       ? `${name} (${activeVariant.label})`
       : name;
+  const relatedProducts = getAllProducts()
+    .filter((item) => item.slug !== product.slug && item.id !== product.id)
+    .slice(0, 3);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] selection:bg-primary selection:text-white">
@@ -87,25 +91,37 @@ export default function ProductPageTemplate({ product }) {
 
       <main>
         {/* ── Hero Section ─────────────────────────────────── */}
-        <section className="relative pt-14 pb-24 md:pt-20 md:pb-28 overflow-hidden">
+        <section className="relative pt-6 pb-20 md:pt-10 md:pb-28 overflow-hidden">
           {/* Background glow */}
           <div
             className={`absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-5xl h-80 ${theme.heroBg} pointer-events-none -z-10`}
           />
 
           <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            {/* Breadcrumb Navigation */}
+            <nav aria-label="Breadcrumb" className="mb-8">
+              <ol className="flex items-center gap-2 text-xs sm:text-sm text-on-surface-variant flex-wrap">
+                <li>
+                  <Link href="/" className="hover:text-primary transition-colors">
+                    Home
+                  </Link>
+                </li>
+                <li aria-hidden="true" className="text-on-surface-variant/60">/</li>
+                <li>
+                  <Link href="/products" className="hover:text-primary transition-colors">
+                    Products
+                  </Link>
+                </li>
+                <li aria-hidden="true" className="text-on-surface-variant/60">/</li>
+                <li aria-current="page" className="font-semibold text-on-surface">
+                  {name}
+                </li>
+              </ol>
+            </nav>
+
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
               {/* Left: Copy */}
               <div className="lg:col-span-6 flex flex-col items-start text-left space-y-6">
-                {/* Back link — mobile */}
-                <Link
-                  href="/products"
-                  className="sm:hidden inline-flex items-center gap-1.5 text-body-sm font-medium text-on-surface-variant hover:text-primary transition-colors"
-                >
-                  <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-                  Back to Products
-                </Link>
-
                 {/* Badge */}
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/30">
                   <span
@@ -340,16 +356,70 @@ export default function ProductPageTemplate({ product }) {
           </div>
         </section>
 
-        {/* ── Back to all products ──────────────────────────── */}
-        <div className="py-8 flex justify-center bg-[#F8FAFC] border-t border-outline-variant/20">
-          <Link
-            href="/products"
-            className="inline-flex items-center gap-2 text-body-md font-semibold text-primary hover:underline transition-colors"
-          >
-            <span className="material-symbols-outlined text-[18px]">arrow_back</span>
-            View All NFCISTA Products
-          </Link>
-        </div>
+        {/* ── Related Products ─────────────────────────────── */}
+        {relatedProducts.length > 0 && (
+          <section className="py-16 sm:py-20 bg-[#F8FAFC] border-t border-outline-variant/20">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6">
+              <div className="text-center mb-10 sm:mb-12">
+                <span className="text-label-sm font-bold text-primary uppercase tracking-wider">
+                  More Solutions
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-bold text-on-surface mt-2 tracking-tight">
+                  Explore Other NFC Cards
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {relatedProducts.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={`/products/${item.slug}`}
+                    className="bg-white border border-outline-variant/30 rounded-2xl p-5 shadow-card hover:border-primary/40 hover:shadow-float transition-all flex flex-col justify-between group"
+                  >
+                    <div>
+                      <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-surface-container-low border border-outline-variant/20 mb-4">
+                        <Image
+                          src={item.image || "/images/product-showcase.png"}
+                          alt={item.name}
+                          fill
+                          sizes="(max-width: 768px) 100vw, 320px"
+                          className="object-contain group-hover:scale-[1.03] transition-transform duration-300"
+                        />
+                      </div>
+                      {item.badge && (
+                        <span className="inline-block text-[11px] font-bold uppercase tracking-wide text-primary mb-1.5">
+                          {item.badge}
+                        </span>
+                      )}
+                      <h3 className="text-lg font-bold text-on-surface group-hover:text-primary transition-colors mb-1.5">
+                        {item.name}
+                      </h3>
+                      <p className="text-body-sm text-on-surface-variant leading-relaxed mb-4">
+                        {item.shortDescription || item.purpose}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-label-md font-semibold text-primary">
+                      <span>Explore Card</span>
+                      <span className="material-symbols-outlined text-[16px] group-hover:translate-x-0.5 transition-transform">
+                        arrow_forward
+                      </span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+
+              <div className="mt-10 flex justify-center">
+                <Link
+                  href="/products"
+                  className="inline-flex items-center gap-2 text-body-md font-semibold text-primary hover:underline transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+                  View All NFCISTA Products
+                </Link>
+              </div>
+            </div>
+          </section>
+        )}
       </main>
 
       {/* ── Footer ───────────────────────────────────────── */}
