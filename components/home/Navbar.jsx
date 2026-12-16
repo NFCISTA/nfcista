@@ -9,7 +9,7 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
 
   const navLinks = [
-    { label: "Products", href: "#products" },
+    { label: "Products", href: "/products" },
     { label: "How It Works", href: "#how-it-works" },
     { label: "Specifications", href: "#specifications" },
     { label: "FAQ", href: "#faq" },
@@ -31,15 +31,25 @@ export default function Navbar() {
 
         {/* Desktop Navigation Links */}
         <nav className="hidden md:flex items-center gap-7" aria-label="Main navigation">
-          {navLinks.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              className="text-sm font-medium text-text-secondary hover:text-text-primary transition-colors"
-            >
-              {link.label}
-            </a>
-          ))}
+          {navLinks.map((link) =>
+            link.href.startsWith("/") ? (
+              <Link
+                key={link.label}
+                href={link.href}
+                className="text-sm font-medium text-text-secondary hover:text-text-primary transition-colors"
+              >
+                {link.label}
+              </Link>
+            ) : (
+              <a
+                key={link.label}
+                href={link.href}
+                className="text-sm font-medium text-text-secondary hover:text-text-primary transition-colors"
+              >
+                {link.label}
+              </a>
+            )
+          )}
         </nav>
 
         {/* Desktop Actions */}
@@ -78,16 +88,27 @@ export default function Navbar() {
       {isOpen && (
         <div className="md:hidden border-t border-border-hairline bg-surface-elevated px-4 py-5 shadow-lg">
           <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={() => setIsOpen(false)}
-                className="px-3 py-2.5 rounded-lg text-sm font-medium text-text-primary hover:bg-surface-subtle transition-colors"
-              >
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map((link) =>
+              link.href.startsWith("/") ? (
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  onClick={() => setIsOpen(false)}
+                  className="px-3 py-2.5 rounded-lg text-sm font-medium text-text-primary hover:bg-surface-subtle transition-colors"
+                >
+                  {link.label}
+                </Link>
+              ) : (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  onClick={() => setIsOpen(false)}
+                  className="px-3 py-2.5 rounded-lg text-sm font-medium text-text-primary hover:bg-surface-subtle transition-colors"
+                >
+                  {link.label}
+                </a>
+              )
+            )}
 
             <div className="pt-3 mt-2 border-t border-border-hairline flex flex-col gap-2">
               <Link

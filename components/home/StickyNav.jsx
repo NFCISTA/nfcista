@@ -10,9 +10,20 @@ export default function StickyNav() {
   const navLinks = [
     { label: "Experience", href: "#demo" },
     { label: "Why us", href: "#difference" },
-    { label: "Products", href: "#products" },
+    { label: "Products", href: "/products" },
     { label: "Process", href: "#process" },
   ];
+
+  const renderNavItem = (link, className, onClick) =>
+    link.href.startsWith("/") ? (
+      <Link key={link.label} href={link.href} onClick={onClick} className={className}>
+        {link.label}
+      </Link>
+    ) : (
+      <a key={link.label} href={link.href} onClick={onClick} className={className}>
+        {link.label}
+      </a>
+    );
 
   return (
     <header className="sticky top-0 z-50 bg-ink/80 backdrop-blur-md border-b border-line">
@@ -29,15 +40,9 @@ export default function StickyNav() {
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center gap-8" aria-label="Main navigation">
-          {navLinks.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              className="text-sm font-medium text-muted hover:text-fg transition-colors"
-            >
-              {link.label}
-            </a>
-          ))}
+          {navLinks.map((link) =>
+            renderNavItem(link, "text-sm font-medium text-muted hover:text-fg transition-colors")
+          )}
         </nav>
 
         {/* Desktop Actions */}
@@ -83,16 +88,13 @@ export default function StickyNav() {
       {mobileOpen && (
         <div className="md:hidden border-t border-line bg-ink-alt px-4 py-5 space-y-3">
           <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className="px-3 py-2.5 rounded-lg text-sm font-medium text-muted hover:text-fg hover:bg-ink transition-colors"
-              >
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map((link) =>
+              renderNavItem(
+                link,
+                "px-3 py-2.5 rounded-lg text-sm font-medium text-muted hover:text-fg hover:bg-ink transition-colors",
+                () => setMobileOpen(false)
+              )
+            )}
             <Link
               href="/login"
               onClick={() => setMobileOpen(false)}
